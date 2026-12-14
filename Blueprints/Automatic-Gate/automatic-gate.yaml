@@ -1273,26 +1273,29 @@ actions:
               {% endif %}
             {% endfor %}
             {{ data.drivers_near_gate }}
-      - alias: Only continue if a notify service exists, the itinerary ended without a malfunction, no closing request is pending and no other driver is near the gate
-        condition: >-
-          {{
-            notify_service is not none
-            and itinerary_value.status is none
-            and (
-              itinerary_value.error is none
-              or itinerary_value.error in clearable_errors
-            )
-            and not closing_request_pending
-            and drivers_near_gate == []
-          }}
-      - alias: Clear the itinerary notification
-        action: "{{ notify_service }}"
-        data:
-          message: clear_notification
-          data:
-            tag: itinerary-status
-        continue_on_error: true
-      - stop: Itinerary notification cleared
+      - alias: If a notify service exists, the itinerary ended without a malfunction, no closing request is pending and no other driver is near the gate
+        if:
+          - condition: template
+            value_template: >-
+              {{
+                notify_service is not none
+                and itinerary_value.status is none
+                and (
+                  itinerary_value.error is none
+                  or itinerary_value.error in clearable_errors
+                )
+                and not closing_request_pending
+                and drivers_near_gate == []
+              }}
+        then:
+          - alias: Clear the itinerary notification
+            action: "{{ notify_service }}"
+            data:
+              message: clear_notification
+              data:
+                tag: itinerary-status
+            continue_on_error: true
+      - stop: Vehicle stop handled
   - alias: If triggered by HA startup
     if:
       - condition: trigger
