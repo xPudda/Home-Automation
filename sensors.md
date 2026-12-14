@@ -496,6 +496,8 @@ Each input text helper stores user itinerary states and serves as a trigger for 
 | `'gate_closed'` | While waiting for the driver's location to be confirmed, the gate was manually opened and then closed |
 | `'location_not_confirmed'` | The driver enabled the location request input, but the phone did not receive the request |
 | `'got_no_gps_data'` | The phone received the location request but did not send back any GPS coordinates |
+| `'ble_out_of_range'` | The driver's BLE device went out of range |
+| `'unexpectedly_stopped'` | The driving sensor turned off before the blueprint could react |
 | `'fatal_error'` | The blueprint crashed |
 
 </details>

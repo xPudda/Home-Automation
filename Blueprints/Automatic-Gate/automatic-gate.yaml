@@ -476,7 +476,9 @@ blueprint:
             Remove the itinerary notification from the phone once the driving sensor has been off for this delay, so it does not have to be dismissed manually
             > Disabled if set to 0
 
-            > Not cleared while a gate is open if a closing behavior is set to 'Notification request' or 'Cancelable timer', to keep the closing request, nor while another driver is approaching or leaving, nor if the itinerary ended with an error
+            > Not cleared while a gate is open if a closing behavior is set to 'Notification request' or 'Cancelable timer', to keep the closing request, nor while the itinerary is still running or another driver is approaching or leaving, nor if the itinerary ended with a malfunction (position or travel time not updated, location not confirmed, triggered or updated too frequently, invalid travel time sensor, automation crash)
+
+            > A delay of at least 5 seconds is recommended, so the itinerary has time to save how it ended
           default: 0
           selector:
             number:
@@ -782,6 +784,17 @@ variables:
     auto_closed: false
   critical_errors:
     - "travel_time_did_not_respond"
+  clearable_errors:
+    - "vehicle_stopped"
+    - "canceling_order"
+    - "vehicle_away"
+    - "forbidden_zone"
+    - "ble_out_of_range"
+    - "gate_closed"
+    - "too_close"
+    - "not_home"
+    - "did_not_leave"
+    - "did_not_arrive"
   error_checker_ran: false
   blueprint_name: "{{ state_attr(this.entity_id, 'friendly_name') }}"
   strings:
@@ -1179,6 +1192,7 @@ triggers:
     trigger: state
     id: vehicle_stopped
     entity_id: !input driving_sensors
+    from: "on"
     to: "off"
     for:
       seconds: !input clear_notif_delay
@@ -1259,11 +1273,15 @@ actions:
               {% endif %}
             {% endfor %}
             {{ data.drivers_near_gate }}
-      - alias: Only continue if a notify service exists, no error was notified, no closing request is pending and no other driver is near the gate
+      - alias: Only continue if a notify service exists, the itinerary ended without a malfunction, no closing request is pending and no other driver is near the gate
         condition: >-
           {{
             notify_service is not none
-            and itinerary_value.error is none
+            and itinerary_value.status is none
+            and (
+              itinerary_value.error is none
+              or itinerary_value.error in clearable_errors
+            )
             and not closing_request_pending
             and drivers_near_gate == []
           }}
